@@ -79,24 +79,25 @@ function startLevel(){
   const spd=Math.min(145,24+L*7);
 
   if(isBossLevel){
-    // Boss Level every 5th level
+    // Boss Level every 5th level - balanced HP & damage so it finishes in ~7-10 shots
     total=1;
-    const bossHP=20+L*5;
+    const bossHP=10+L*2;
     balloons.push({
       x:W/2,y:175,by:175,r:56,hp:bossHP,max:bossHP,
       vx:(Math.random()<.5?-1:1)*Math.min(95,35+L*3),
       c:'#d90429',ph:0,bs:1.4,type:'boss',hitFlash:0
     });
-    // Add 2-3 minions around boss
-    const minions=Math.min(4,1+Math.floor(L/5));
+    // Add 2-3 bomb minions around boss (each bomb takes 6 HP off boss!)
+    const minions=Math.min(3,1+Math.floor(L/5));
     total+=minions;
     for(let i=0;i<minions;i++){
       balloons.push({
-        x:60+i*80,y:280,by:280,r:19,hp:1,max:1,
-        vx:(i%2?1:-1)*spd*0.9,c:'#ff9f1c',ph:i,bs:1.5,type:'bomb',hitFlash:0
+        x:70+i*110,y:265,by:265,r:19,hp:1,max:1,
+        vx:(i%2?1:-1)*spd*0.9,c:'#1f2421',ph:i,bs:1.5,type:'bomb',hitFlash:0
       });
     }
-    shots=Math.max(8,Math.ceil(bossHP/(1+Math.floor(S.up.p/2)))+5)+(activePW&&activePW.id==='ammo'?6:0);
+    const dmgPerShot=bossDmg()*nArrows();
+    shots=Math.max(7,Math.min(14,Math.ceil(bossHP/dmgPerShot)+4))+(activePW&&activePW.id==='ammo'?6:0);
   } else {
     total=Math.min(20,5+Math.floor(L*1.4));
     for(let i=0;i<total;i++){
@@ -129,7 +130,7 @@ function startLevel(){
 const nArrows=()=>activePW&&activePW.id==='triple'?Math.max(3,1+S.up.m):1+S.up.m;
 const pierce=()=>S.up.p+(activePW&&activePW.id==='pierce'?3:0);
 const aspeed=()=>540+S.up.s*75;
-const bossDmg=()=>1+Math.floor(S.up.p/2);
+const bossDmg=()=>2+S.up.p;
 
 function fire(a,p){
   if(shots<=0||cool>0)return;shots--;cool=.28;sShoot();
