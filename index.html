@@ -36,7 +36,7 @@ p{margin:calc(var(--u)*4) 0;font-size:calc(var(--u)*14);color:var(--mut)}
 <script>
 (()=>{
 const W=360,H=640,cv=document.getElementById('c'),ctx=cv.getContext('2d'),wrap=document.getElementById('wrap'),ov=document.getElementById('ov'),adm=document.getElementById('ad');
-const KEY='arrowpop_v3';
+const KEY='arrowpop_v4';
 let S={coins:0,level:1,up:{p:0,m:0,s:0,a:0}};
 try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.up)S=Object.assign(S,r)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -402,21 +402,49 @@ cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',()=
 const show=h=>{ov.innerHTML='<div class="panel">'+h+'</div>';ov.style.display='flex'};
 window.G={
   play(){initAudio();startLevel()},
-  menu(){st='menu';drag=null;pull=0;show('<h1>🎈 Arrow Pop</h1><p>Drag down &amp; release to shoot. Hit 💣 Bombs &amp; chain combos!</p><p class="big">🪙 '+S.coins+'</p><button class="btn" onclick="G.play()">▶ Play '+(S.level%5===0?'👑 BOSS ':'')+'Level '+S.level+'</button><button class="btn alt" onclick="G.shop('menu')">🛒 Upgrade Shop</button>')},
+  menu(){
+    st='menu';drag=null;pull=0;
+    const bossTag=(S.level%5===0)?'👑 BOSS ':'';
+    show(`<h1>🎈 Arrow Pop</h1>
+      <p>Drag down &amp; release to shoot. Hit 💣 Bombs &amp; chain combos!</p>
+      <p class="big">🪙 ${S.coins}</p>
+      <button class="btn" onclick="G.play()">▶ Play ${bossTag}Level ${S.level}</button>
+      <button class="btn alt" onclick="G.shop('menu')">🛒 Upgrade Shop</button>`);
+  },
   shop(from){
     initAudio();st='shop';
-    const rows=UP.map(u=>{const lv=S.up[u.k]||0,mx=lv>=u.max,c=cost(u);return'<div class="row"><div style="font-size:calc(var(--u)*26)">'+u.ic+'</div><div class="t"><b>'+u.n+' <span style="color:var(--gold)">Lv.'+lv+'/'+u.max+'</span></b><p style="margin:0">'+u.d+'</p></div><button class="btn" '+(mx||S.coins<c?'disabled':'')+' onclick="G.buy(''+u.k+'',''+from+'')">'+(mx?'MAX':'🪙 '+c)+'</button></div>'}).join('');
-    show('<h2>🛒 Upgrade Shop</h2><p class="big">🪙 '+S.coins+'</p>'+rows+'<button class="btn" onclick="'+(from==='menu'?'G.menu()':from==='win'?'G.win()':from==='lose'?'G.loseScreen()':'G.play()')+'">'+(from==='menu'||from==='win'||from==='lose'?'Back':'Continue ▶')+'</button>')
+    const rows=UP.map(u=>{
+      const lv=S.up[u.k]||0,mx=lv>=u.max,c=cost(u);
+      return `<div class="row">
+        <div style="font-size:calc(var(--u)*26)">${u.ic}</div>
+        <div class="t"><b>${u.n} <span style="color:var(--gold)">Lv.${lv}/${u.max}</span></b><p style="margin:0">${u.d}</p></div>
+        <button class="btn" ${mx||S.coins<c?'disabled':''} onclick="G.buy('${u.k}','${from}')">${mx?'MAX':'🪙 '+c}</button>
+      </div>`;
+    }).join('');
+    const backFn=from==='menu'?'G.menu()':from==='win'?'G.win()':from==='lose'?'G.loseScreen()':'G.play()';
+    const backTxt=(from==='menu'||from==='win'||from==='lose')?'Back':'Continue ▶';
+    show(`<h2>🛒 Upgrade Shop</h2><p class="big">🪙 ${S.coins}</p>${rows}<button class="btn" onclick="${backFn}">${backTxt}</button>`);
   },
   buy(k,from){const u=UP.find(x=>x.k===k),c=cost(u);if((S.up[k]||0)>=u.max||S.coins<c)return;S.coins-=c;S.up[k]=(S.up[k]||0)+1;save();sCoin();G.shop(from)},
   win(){
     st='win';
-    show('<h2>🎉 Level '+(S.level-1)+' Complete!</h2><p>Coins earned</p><p class="big">+'+earned+' 🪙</p><p>Total: '+S.coins+' 🪙</p><button class="btn ad" '+(adCoinsUsed?'disabled':'')+' onclick="G.ad('coins')">📺 Watch Ad for 2x Coins</button><button class="btn ad" '+(adPWUsed?'disabled':'')+' onclick="G.ad('pw')">📺 Watch Ad for Free Power-Up</button>'+(bonusPW?'<p>⚡ Next level: '+bonusPW.n+'</p>':'')+'<button class="btn alt" onclick="G.shop('win')">🛒 Upgrade Shop</button><button class="btn" onclick="G.play()">Next Level ▶</button>')
+    show(`<h2>🎉 Level ${S.level-1} Complete!</h2>
+      <p>Coins earned</p><p class="big">+${earned} 🪙</p><p>Total: ${S.coins} 🪙</p>
+      <button class="btn ad" ${adCoinsUsed?'disabled':''} onclick="G.ad('coins')">📺 Watch Ad for 2x Coins</button>
+      <button class="btn ad" ${adPWUsed?'disabled':''} onclick="G.ad('pw')">📺 Watch Ad for Free Power-Up</button>
+      ${bonusPW?`<p>⚡ Next level: ${bonusPW.n}</p>`:''}
+      <button class="btn alt" onclick="G.shop('win')">🛒 Upgrade Shop</button>
+      <button class="btn" onclick="G.play()">Next Level ▶</button>`);
   },
   loseScreen(){
     st='lose';
     const canBuy=S.coins>=EXTRA_ARROW_COST;
-    show('<h2>💨 Out of Arrows!</h2><p>'+balloons.length+' balloon(s) left!</p><p>Total Coins: '+S.coins+' 🪙</p><button class="btn ad" '+(reviveUsed?'disabled':'')+' onclick="G.ad('revive')">📺 Watch Ad (+3 Arrows Revive)</button><button class="btn alt" '+(!canBuy?'disabled':'')+' onclick="G.buyRevive()">🏹 Buy +2 Arrows ('+EXTRA_ARROW_COST+' 🪙)</button><button class="btn" onclick="G.play()">↻ Retry Level '+S.level+'</button><button class="btn alt" onclick="G.shop('lose')">🛒 Upgrade Shop</button>')
+    show(`<h2>💨 Out of Arrows!</h2>
+      <p>${balloons.length} balloon(s) left!</p><p>Total Coins: ${S.coins} 🪙</p>
+      <button class="btn ad" ${reviveUsed?'disabled':''} onclick="G.ad('revive')">📺 Watch Ad (+3 Arrows Revive)</button>
+      <button class="btn alt" ${!canBuy?'disabled':''} onclick="G.buyRevive()">🏹 Buy +2 Arrows (${EXTRA_ARROW_COST} 🪙)</button>
+      <button class="btn" onclick="G.play()">↻ Retry Level ${S.level}</button>
+      <button class="btn alt" onclick="G.shop('lose')">🛒 Upgrade Shop</button>`);
   },
   buyRevive(){
     if(S.coins<EXTRA_ARROW_COST)return;
